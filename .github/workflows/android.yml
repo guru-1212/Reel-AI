@@ -1,7 +1,8 @@
 name: Android APK
 
 # Builds the phone app: the static web build (npm run build:mobile) packed into a Kotlin WebView
-# app (android/). Nothing has to be installed locally; download the APK from the Releases page.
+# app (android/). Nothing has to be installed locally. Newest APK, always the same link:
+# https://github.com/guru-1212/Reel-AI/releases/latest/download/ReelStory.apk
 on:
   push:
     branches: [main]

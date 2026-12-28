@@ -5,7 +5,8 @@ Works the same way as videoEditor.
 1. Code is pushed to `main` on GitHub.
 2. GitHub Actions ([android.yml](../.github/workflows/android.yml)) checks it, builds a signed APK
    and puts it on the [Releases page](https://github.com/guru-1212/Reel-AI/releases) as version
-   `1.0.<build number>`.
+   `1.0.<build number>`. This link always downloads the newest one:
+   https://github.com/guru-1212/Reel-AI/releases/latest/download/ReelStory.apk
 3. The app looks at that page when it opens, at most every 6 hours. If there is a newer version it
    shows a bar with **Update**.
 4. Tapping **Update** downloads the APK in the phone's browser. Open it and Android installs it over
