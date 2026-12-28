@@ -47,7 +47,8 @@ export function viewAt(s: Scene, t: number, place: Place, people: Subject[], for
 
   const look = new THREE.Vector3();
   const position = new THREE.Vector3();
-  const [size, below] = SIZE[shot.shot];
+  const [size, low] = SIZE[shot.shot];
+  let below = low;
   let h = size * wide;
   if (moving === "push_in") h *= 1.18 - 0.42 * ease(u);
   if (moving === "pull_out") h *= 0.82 + 0.5 * ease(u);
@@ -97,6 +98,13 @@ export function viewAt(s: Scene, t: number, place: Place, people: Subject[], for
     if (shot.shot === "over_shoulder" && other) {
       const o = spotAt(other.track, start + len * 0.5);
       dist = Math.max(dist, Math.hypot(o.x - base.x, o.z - base.z) + 0.95);
+      // No room behind the other person's shoulder: film the speaker's face from in front of them.
+      const fits = [0, 0.3, -0.3].some((turn) => inside(place, new THREE.Vector3(cx + Math.sin(az * rad + turn) * dist, eyes - below * 0.4, cz + Math.cos(az * rad + turn) * dist)));
+      if (!fits) {
+        below = SIZE.medium_close[1];
+        dist = (SIZE.medium_close[0] * wide) / (2 * half);
+        az = base.yaw + 24 * flip;
+      }
     }
     look.set(cx, eyes - below, cz);
     const aim = az * rad;

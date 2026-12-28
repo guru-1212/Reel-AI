@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { appBridge, saveToDevice, shareBridge, shareVideo } from "@/lib/client/bridge";
 import { videoKey } from "@/lib/client/projects";
 import { useStory } from "@/lib/client/store";
+import { makeVoices, missingLines, useVoiceMaker, voiceKind } from "@/lib/client/voice-maker";
 import { storyVoices } from "@/lib/client/voices";
 import { prepareUrls, readFile, urlFor } from "@/lib/local/opfs";
 import { Cancelled, DEFAULT_EXPORT, exportStory, type ExportOptions, type ExportResult } from "@/lib/local/render";
@@ -22,7 +23,11 @@ export function Export({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const stop = useRef<AbortController | null>(null);
-  const silent = story.scenes.flatMap((s) => s.lines).filter((l) => !l.audio).length;
+  const silent = missingLines(story).length;
+  const can = voiceKind(story) !== null;
+  const making = useVoiceMaker((s) => s.at);
+  /** Voices failed once: the next press makes the video anyway. */
+  const [without, setWithout] = useState(false);
   const name = `${story.title.replace(/[^\p{L}\p{N} _-]/gu, "").trim().slice(0, 50) || "reel"}.mp4`;
   const apps = useMemo(() => {
     try {
@@ -41,7 +46,18 @@ export function Export({ onClose }: { onClose: () => void }) {
     const c = (stop.current = new AbortController());
     appBridge()?.keepScreenOn(true);
     try {
-      const r = await exportStory(story, await storyVoices(story), o, videoKey(story.id), (part, message, left) => setAt({ part, message, left }), c.signal);
+      if (silent && can && !without) {
+        setAt({ part: 0, message: "Making voices", left: null });
+        const ok = await makeVoices();
+        if (c.signal.aborted) throw new Cancelled();
+        if (!ok) {
+          setWithout(true);
+          throw new Error(`${useVoiceMaker.getState().error || "Some voices could not be made."} You can also make the video without the missing voices.`);
+        }
+      }
+      // The voices changed the length of the scenes.
+      const now = useStory.getState().story ?? story;
+      const r = await exportStory(now, await storyVoices(now), o, videoKey(story.id), (part, message, left) => setAt({ part, message, left }), c.signal);
       await prepareUrls([r.file]);
       setDone({ r, url: urlFor(r.file) });
     } catch (e) {
@@ -69,8 +85,8 @@ export function Export({ onClose }: { onClose: () => void }) {
       <div className="space-y-5 p-5">
         {at ? (
           <div data-testid="exporting" className="space-y-3">
-            <Progress value={at.part} />
-            <p className="flex justify-between text-sm"><span>{at.message}</span><span className="tabular-nums text-muted">{at.left !== null ? `${clock(at.left)} left` : `${Math.round(at.part * 100)}%`}</span></p>
+            <Progress value={making ? making.done / making.of : at.part} />
+            <p className="flex justify-between text-sm"><span>{making ? (making.wait ? `Google asks to wait ${making.wait} seconds` : `Making voice ${Math.min(making.done + 1, making.of)} of ${making.of}`) : at.message}</span><span className="tabular-nums text-muted">{at.left !== null ? `${clock(at.left)} left` : `${Math.round(at.part * 100)}%`}</span></p>
             <p className="text-xs text-muted">Keep the app open until it finishes.</p>
             <Button className="h-11 w-full" onClick={() => stop.current?.abort()}>Cancel</Button>
           </div>
@@ -88,11 +104,11 @@ export function Export({ onClose }: { onClose: () => void }) {
           </div>
         ) : (
           <>
-            {silent > 0 && <p className="rounded-lg bg-warn/12 px-3 py-2.5 text-sm">{silent} {silent === 1 ? "line has" : "lines have"} no voice. {silent === 1 ? "It" : "They"} will only show as subtitles. You can add voices in the Sound tab.</p>}
+            {silent > 0 && !can && <p className="rounded-lg bg-warn/12 px-3 py-2.5 text-sm">{silent} {silent === 1 ? "line has" : "lines have"} no voice. {silent === 1 ? "It" : "They"} will only show as subtitles. You can add voices in the Sound tab.</p>}
             <Choice name="Size"><Segmented className="flex w-full [&>button]:h-10" value={o.size} onChange={(size) => setO({ ...o, size })} options={[{ value: 720 as const, label: "720p, faster" }, { value: 1080 as const, label: "1080p, best for reels" }]} /></Choice>
             <Choice name="Smoothness"><Segmented className="flex w-full [&>button]:h-10" value={o.fps} onChange={(fps) => setO({ ...o, fps })} options={[{ value: 24 as const, label: "24 fps, film" }, { value: 30 as const, label: "30 fps" }, { value: 60 as const, label: "60 fps" }]} /></Choice>
             <Choice name="Shadows and edges"><Segmented className="flex w-full [&>button]:h-10" value={o.quality} onChange={(quality) => setO({ ...o, quality })} options={QUALITY} /></Choice>
-            <Button variant="primary" size="lg" className="h-12 w-full" onClick={() => void make()}>Make the video, {clock(storyDuration(story))}</Button>
+            <Button variant="primary" size="lg" className="h-12 w-full" onClick={() => void make()}>{without && silent ? "Make it without those voices" : "Make the video"}, {clock(storyDuration(story))}</Button>
           </>
         )}
         {error && <p role="alert" className="rounded-lg bg-bad/15 px-3 py-2 text-sm text-bad">{error}</p>}

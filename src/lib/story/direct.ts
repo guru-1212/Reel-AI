@@ -1,8 +1,10 @@
 /** The film director's part: lengths, camera shots nobody asked for, and how people look. Pure. */
+import { plainWords } from "./acting";
 import type { ActionKind, Body, Genre, Language, Look, Scene, Shot, ShotKind, MoveKind } from "./types";
 
 /** How long a line takes to say, before its voice exists. */
-export function speechSeconds(text: string, lang: Language): number {
+export function speechSeconds(raw: string, lang: Language): number {
+  const text = plainWords(raw);
   const letters = (text.match(/[\p{L}]/gu) ?? []).length;
   const pauses = (text.match(/[,;:.!?…।-]+/g) ?? []).length;
   return Math.max(0.8, Math.round((letters / (lang === "en" ? 13.5 : 10.5) + pauses * 0.18 + 0.25) * 100) / 100);
@@ -71,7 +73,7 @@ export function directScene(s: Scene, genre: Genre): void {
     }
     // Something to look at in a long narrated scene.
     const kinds: [ShotKind, MoveKind][] = [["medium_close", "push_in"], ["low", "orbit"], ["medium", "handheld"], ["close", "push_in"]];
-    for (let t = last + 4.5, i = 0; t < s.duration - 2; t += 4.5, i++) s.shots.push(shot(t, kinds[i % kinds.length][0], kinds[i % kinds.length][1], lead));
+    for (let t = last + 4.5, i = 0; !hug && t < s.duration - 2; t += 4.5, i++) s.shots.push(shot(t, kinds[i % kinds.length][0], kinds[i % kinds.length][1], lead));
   } else if (!s.shots.some((x) => x.t < 0.05)) {
     s.shots.push(shot(0, "medium", calm, lead));
   }

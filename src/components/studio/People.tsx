@@ -1,7 +1,9 @@
 "use client";
 import { Plus } from "lucide-react";
+import { voiceKey } from "@/lib/client/acted";
 import { phoneVoices } from "@/lib/client/voices";
 import { useStory } from "@/lib/client/store";
+import { ACTED_VOICES, actedVoice } from "@/lib/story/acting";
 import { HAIR, MODELS } from "@/lib/story/direct";
 import { makeCharacter, VOICE_PITCH } from "@/lib/story/reader";
 import { BODIES, label, type Character } from "@/lib/story/types";
@@ -42,6 +44,8 @@ function Person({ c, voices }: { c: Character; voices: { value: string; label: s
     for (const sc of s.scenes) for (const l of sc.lines) if (l.character === c.id && !l.own) delete l.audio;
   }, group && `${c.id}${group}`);
   const models = MODELS[c.body];
+  const story = useStory((s) => s.story)!;
+  const acted = !!voiceKey();
   return (
     <Section title={c.relation ? `${c.name}, ${c.relation}` : c.name}>
       <div className="grid grid-cols-2 gap-2">
@@ -60,11 +64,12 @@ function Person({ c, voices }: { c: Character; voices: { value: string; label: s
       {RECOLOUR.test(c.look.model) && <Swatches name="Clothes colour" list={CLOTHES} value={c.look.top} onPick={(v) => set((x) => void (x.look.top = v))} />}
       <Slider label="Height" value={c.look.height} min={0.85} max={1.12} step={0.01} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => set((x) => void (x.look.height = v), "height")} />
       <Toggle checked={c.look.glasses} onChange={(v) => set((x) => void (x.look.glasses = v))} label="Glasses" />
-      {voices.length > 0 && <Select aria-label="Voice" className="h-10" value={c.voice.name} options={[{ value: "", label: "Best phone voice" }, ...voices]} onChange={(v) => voice((x) => void (x.voice.name = v))} />}
-      <div className="grid grid-cols-2 gap-4">
+      {acted && <Select aria-label="Acted voice" className="h-10" value={c.voice.acted ?? ""} options={[{ value: "", label: `Voice that fits (${actedVoice(story, c)})` }, ...ACTED_VOICES.map((v) => ({ value: v.name, label: `${v.name}: ${v.woman ? "woman" : "man"}, ${v.is}` }))]} onChange={(v) => voice((x) => { if (v) x.voice.acted = v; else delete x.voice.acted; })} />}
+      {!acted && voices.length > 0 && <Select aria-label="Voice" className="h-10" value={c.voice.name} options={[{ value: "", label: "Best phone voice" }, ...voices]} onChange={(v) => voice((x) => void (x.voice.name = v))} />}
+      {!acted && <div className="grid grid-cols-2 gap-4">
         <Slider label="Voice pitch" value={c.voice.pitch} min={0.5} max={1.8} step={0.05} onChange={(v) => voice((x) => void (x.voice.pitch = v), "pitch")} />
         <Slider label="Voice speed" value={c.voice.speed} min={0.6} max={1.5} step={0.05} onChange={(v) => voice((x) => void (x.voice.speed = v), "speed")} />
-      </div>
+      </div>}
     </Section>
   );
 }

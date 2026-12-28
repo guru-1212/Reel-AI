@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { Player } from "@/lib/client/player";
 import { saveThumb } from "@/lib/client/projects";
 import { useStory } from "@/lib/client/store";
+import { makeVoices, missingLines, useVoiceMaker, voiceKind } from "@/lib/client/voice-maker";
 import { sceneAt, storyDuration } from "@/lib/story/types";
 import { go } from "../App";
 import { clock } from "../Home";
@@ -20,6 +21,7 @@ export function Studio() {
   const story = useStory((s) => s.story)!;
   const { undo, redo, select, change } = useStory.getState();
   const past = useStory((s) => s.past.length), future = useStory((s) => s.future.length), saved = useStory((s) => s.saved);
+  const making = useVoiceMaker((s) => s.at);
   const [tab, setTab] = useState<Tab>("scenes");
   const [exporting, setExporting] = useState(false);
   const [player, setPlayer] = useState<Player | null>(null);
@@ -36,6 +38,15 @@ export function Studio() {
     };
   }, [exporting]);
   useEffect(() => player?.show(story), [player, story]);
+
+  // A new story gets its voices by itself.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const s = useStory.getState().story;
+      if (s && missingLines(s).length && !s.scenes.some((x) => x.lines.some((l) => l.audio)) && voiceKind(s)) void makeVoices();
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Picture for the home screen, once things are ready and quiet.
   useEffect(() => {
@@ -76,6 +87,7 @@ export function Studio() {
         <IconButton label="Redo" size="lg" disabled={!future} onClick={redo}><Redo2 size={19} /></IconButton>
         <Button variant="primary" className="ml-1 h-10" icon={<Video size={17} />} onClick={() => setExporting(true)}>Export</Button>
       </header>
+      {making && <p role="status" className="flex items-center gap-2 border-b border-line px-4 py-2 text-xs text-muted"><Spinner className="h-3.5 w-3.5" /> {making.wait ? `Google asks to wait ${making.wait} seconds` : `Making voices, ${Math.min(making.done + 1, making.of)} of ${making.of}`}</p>}
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <div className="flex h-[44dvh] shrink-0 flex-col bg-black lg:h-auto lg:flex-1">{player && <Preview player={player} onScene={select} />}</div>
         <div className="flex min-h-0 flex-1 flex-col lg:w-[440px] lg:flex-none lg:border-l lg:border-line">

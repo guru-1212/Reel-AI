@@ -1,4 +1,5 @@
 /** Everything drawn flat over the 3D picture: film look, fades, title, subtitles and news graphics. */
+import { plainWords } from "@/lib/story/acting";
 import type { Genre, Scene, Story } from "@/lib/story/types";
 import type { Moment } from "./stage";
 import { ease } from "./blocking";
@@ -108,7 +109,7 @@ export class Overlay {
     const s = story.subtitles;
     const line = scene.lines.find((l) => t >= l.t && t < l.t + l.dur + 0.12);
     if (!line) return;
-    const parts = subtitleParts(line.text, W < H ? 30 : 46);
+    const parts = subtitleParts(plainWords(line.text), W < H ? 30 : 46);
     const total = parts.reduce((n, p) => n + p.length, 0) || 1;
     let at = 0;
     const u = Math.min(0.9999, (t - line.t) / line.dur) * total;

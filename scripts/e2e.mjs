@@ -36,6 +36,28 @@ const painted = () => page.evaluate(() => {
   return seen.size;
 });
 
+/** Stands in for Google's voices: asks to wait once, then answers with a short sound. */
+const KEY = "test-key-0123456789abcdef";
+const spoken = [];
+let refused = 0;
+const wav = (() => {
+  const n = 24000 * 1.4, b = Buffer.alloc(44 + n * 2);
+  b.write("RIFF", 0); b.writeUInt32LE(36 + n * 2, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(24000, 24); b.writeUInt32LE(48000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write("data", 36); b.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(9000 * Math.sin(i / 18) * Math.abs(Math.sin(i / 2400))), 44 + i * 2);
+  return b.toString("base64");
+})();
+await page.route("https://generativelanguage.googleapis.com/**", async (route) => {
+  const r = route.request();
+  const json = (status, body) => route.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) });
+  if (r.method() === "OPTIONS") return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } });
+  if (r.headers()["x-goog-api-key"] !== KEY) return json(400, { error: { message: "API key not valid" } });
+  if (r.method() === "GET") return json(200, { name: "models/x" });
+  if (!refused++) return json(429, { error: { message: "Please retry in 1.2s." } });
+  spoken.push(r.postDataJSON());
+  return json(200, { steps: [{ type: "model_output", content: [{ type: "audio", mime_type: "audio/wav", data: wav }] }] });
+});
+
 try {
   await step("1 home is empty", async () => {
     await page.goto(`${HOST}/`);
@@ -86,6 +108,19 @@ try {
     await page.getByRole("tab", { name: "Sound" }).click();
     await page.getByLabel("Music", { exact: true }).selectOption("suspense");
   });
+  await step("8b voices with feeling", async () => {
+    await page.getByLabel("Your Google key").fill("wrong-key-0123456789abcdef");
+    await page.getByRole("button", { name: "Turn on" }).click();
+    await page.getByText("Google doesn't accept this key").waitFor();
+    await page.getByLabel("Your Google key").fill(KEY);
+    await page.getByRole("button", { name: "Turn on" }).click();
+    await page.getByText(/All \d+ lines have a voice/).waitFor({ timeout: 20000 });
+    const said = spoken.map((x) => x.input[0].content[0]);
+    assert.ok(spoken.every((x) => x.store === false && x.generation_config.speech_config[0].voice), "voice or privacy setting missing");
+    const line = said.find((x) => /Show yourself/.test(x.text));
+    assert.equal(line.annotations[0].style, "in a frightened whisper");
+    assert.ok(new Set(spoken.map((x) => x.generation_config.speech_config[0].voice)).size >= 3, "narrator, Rahul and Meera need their own voices");
+  });
   await step("9 subtitles", async () => {
     await page.getByRole("tab", { name: "Text" }).click();
     await page.getByText("Show who is speaking").click();
@@ -113,6 +148,29 @@ try {
     await page.getByTestId("project").getByText("THE LAST DOOR").waitFor();
     await page.reload();
     await page.getByTestId("project").getByText("THE LAST DOOR").waitFor();
+  });
+  await step("13 scripts to copy and use", async () => {
+    await page.getByRole("tab", { name: "Scripts" }).click();
+    await page.getByLabel("Your idea").fill("a lamp that tells the truth");
+    await page.getByLabel("People speak").selectOption("te");
+    await page.getByRole("button", { name: "Copy the prompt" }).click();
+    await page.getByText("Copied").waitFor();
+    await page.getByRole("button", { name: "Read the prompt" }).click();
+    const text = await page.locator("pre").first().innerText();
+    assert.match(text, /^You write scripts for ReelStory/);
+    assert.match(text, /a lamp that tells the truth[\s\S]*30 seconds[\s\S]*Telugu/);
+    if (shots) await page.screenshot({ path: path.join(shots, "13-prompt.png") });
+    const thriller = page.getByTestId("script").filter({ hasText: "UNKNOWN NUMBER" });
+    await thriller.getByRole("button", { name: "Use this script" }).click();
+    assert.match(await page.getByLabel("Your story").inputValue(), /UNKNOWN NUMBER/);
+    await page.getByText("5 scenes").waitFor();
+  });
+  await step("14 a new story gets its voices by itself", async () => {
+    const before = spoken.length;
+    await page.getByRole("button", { name: "Make scenes" }).click();
+    await page.getByRole("tab", { name: "Sound" }).click();
+    await page.getByText(/All \d+ lines have a voice/).waitFor({ timeout: 30000 });
+    assert.equal(spoken.length - before, 4);
   });
   assert.deepEqual(errors, [], "errors in the page");
   console.log("All steps passed.");

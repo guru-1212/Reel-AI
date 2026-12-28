@@ -1,6 +1,6 @@
 "use client";
 import { ArrowLeft, Sparkles } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { saveStory } from "@/lib/client/projects";
 import { storyLanguage, readStory } from "@/lib/story/reader";
 import { SAMPLES } from "@/lib/story/samples";
@@ -11,8 +11,13 @@ import { Button, Field, IconButton, Segmented, Select } from "./ui";
 
 const FORMAT_NAMES: Record<Format, string> = { "9:16": "Reel 9:16", "1:1": "Square", "16:9": "Wide 16:9" };
 
+/** A script chosen on another screen, waiting to be opened here. */
+export const draft = { text: "" };
+
 export function Write() {
-  const [text, setText] = useState("");
+  const [text, setText] = useState(() => draft.text);
+  // Used once: the next new story starts empty.
+  useEffect(() => void (draft.text = ""), []);
   const [genre, setGenre] = useState<Genre | "auto">("auto");
   const [lang, setLang] = useState<Language | "auto">("auto");
   const [format, setFormat] = useState<Format>("9:16");
@@ -57,7 +62,7 @@ export function Write() {
           placeholder={'Rahul walks slowly through a dark corridor. He hears a strange noise and stops.\n\nRahul says: "Who is there?"'}
           className="h-[46dvh] w-full resize-none rounded-xl border border-line bg-panel p-4 text-base leading-relaxed outline-none placeholder:text-faint focus:border-accent"
         />
-        <p className="mt-2 text-xs text-muted">Short sentences work best. Say where it happens, who is there, what they do, and write speech in “quotes”.</p>
+        <p className="mt-2 text-xs text-muted">Short sentences work best. For voices with feeling, say how: <span className="whitespace-nowrap">Rahul says in a frightened whisper: “Who is there?”</span></p>
         <div className="mt-5 grid grid-cols-2 gap-3">
           <Field label="Kind of story">
             <Select aria-label="Kind of story" className="h-11" value={genre} onChange={setGenre} options={[{ value: "auto" as const, label: preview ? `Auto (${label(preview.genre)})` : "Auto" }, ...GENRES.map((g) => ({ value: g, label: label(g) }))]} />

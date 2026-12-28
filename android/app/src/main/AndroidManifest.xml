@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Stories are read, drawn and exported on the phone. Internet is used only to look for a
-         newer version of the app on its GitHub Releases page. -->
+         newer version, and for Google's voices if the user turns them on with their own key. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Saving videos to the gallery on Android 8–9 (newer versions need no permission). -->

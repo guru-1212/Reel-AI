@@ -15,6 +15,8 @@ interface State {
   close(): Promise<void>;
   /** Edit the story. Changes with the same `group` in quick succession (a slider) are one undo step. */
   change(f: (s: Story) => void, group?: string): void;
+  /** Add something the app made by itself (a voice): not an undo step, and undoing an edit keeps it. */
+  patch(f: (s: Story) => void): void;
   undo(): void;
   redo(): void;
   select(id: string): void;
@@ -64,6 +66,13 @@ export const useStory = create<State>((set, get) => {
       const joined = group !== "" && group === last.group && Date.now() - last.at < 900;
       last = { group, at: Date.now() };
       set({ story, past: joined ? get().past : [...get().past.slice(-59), old], future: [], ...keep(story) });
+      later();
+    },
+    patch: (f) => {
+      const { story, past, future } = get();
+      if (!story) return;
+      const add = (s: Story) => produce(s, (d) => void f(d as Story));
+      set({ story: { ...add(story), updatedAt: Date.now() }, past: past.map(add), future: future.map(add) });
       later();
     },
     undo: () => {

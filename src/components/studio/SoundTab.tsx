@@ -3,44 +3,32 @@ import { Music, Volume2, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { voiceBridge } from "@/lib/client/bridge";
 import { useStory } from "@/lib/client/store";
-import { phoneVoices, speakLine, store } from "@/lib/client/voices";
-import { setLineLength } from "@/lib/story/edit";
+import { forgetKey, KEY_PAGE, saveKey, voiceKey } from "@/lib/client/acted";
+import { makeVoices, missingLines, useVoiceMaker } from "@/lib/client/voice-maker";
+import { phoneVoices, store } from "@/lib/client/voices";
+import { ACTED_VOICES, actedVoice } from "@/lib/story/acting";
 import { label, LANGUAGES, MUSIC } from "@/lib/story/types";
-import { Button, Progress, Section, Select, Slider, Toggle } from "../ui";
+import { Button, Progress, Section, Select, Slider, TextInput, Toggle } from "../ui";
 import { Swatches } from "./People";
 
 export function SoundTab() {
   const story = useStory((s) => s.story)!;
   const { change } = useStory.getState();
   const [error, setError] = useState("");
-  const [at, setAt] = useState<number | null>(null);
+  const { at, error: voiceError } = useVoiceMaker();
+  const [key, setKey] = useState(voiceKey);
   const file = useRef<HTMLInputElement>(null);
   const lines = story.scenes.flatMap((s) => s.lines);
-  const missing = lines.filter((l) => !l.audio);
+  const missing = missingLines(story);
   const phone = voiceBridge();
   const { ready, voices } = phoneVoices(story.language);
 
-  const makeAll = async () => {
-    setError("");
-    try {
-      for (const [i, l] of missing.entries()) {
-        setAt(i / missing.length);
-        const st = useStory.getState().story;
-        if (st?.id !== story.id) return;
-        const r = await speakLine(st, l, st.characters.find((c) => c.id === l.character)?.voice ?? st.narrator);
-        change((s) => {
-          const sc = s.scenes.find((x) => x.lines.some((y) => y.id === l.id));
-          const line = sc?.lines.find((y) => y.id === l.id);
-          if (!sc || !line || line.text !== l.text) return;
-          line.audio = r.key;
-          delete line.own;
-          setLineLength(sc, l.id, r.seconds);
-        }, "voices");
-      }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
-    setAt(null);
+  /** Speak everything again: the way of making voices changed. */
+  const again = () => {
+    change((st) => {
+      for (const sc of st.scenes) for (const l of sc.lines) if (!l.own) delete l.audio;
+    });
+    void makeVoices();
   };
   const pick = async (f?: File) => {
     if (!f) return;
@@ -58,21 +46,34 @@ export function SoundTab() {
       <Section title="Voices">
         {lines.length === 0 ? (
           <p className="text-sm text-muted">Nobody speaks in this story yet. Add speech in a scene.</p>
-        ) : phone ? (
+        ) : (
           <>
             <p className="text-sm">{missing.length ? `${missing.length} of ${lines.length} lines have no voice yet.` : `All ${lines.length} lines have a voice.`}</p>
-            {ready && voices.length === 0 ? (
+            {at ? <Progress value={at.done / at.of} /> : (
+              <div className="flex gap-2">
+                {missing.length > 0 && (key || voices.length > 0) && <Button variant="primary" className="h-11 flex-1" icon={<Volume2 size={17} />} onClick={() => void makeVoices()}>Make the missing voices</Button>}
+                {missing.length < lines.length && (key || voices.length > 0) && <Button className="h-11 flex-1" onClick={again}>Make all again</Button>}
+              </div>
+            )}
+            {voiceError && <p role="alert" className="rounded-lg bg-bad/15 px-3 py-2 text-sm text-bad">{voiceError}</p>}
+            {voiceError && key && voices.length > 0 && missing.length > 0 && !at && <Button className="h-11 w-full" onClick={() => void makeVoices("phone")}>Use the phone&apos;s voice for the rest</Button>}
+            {key ? (
+              <>
+                <Select aria-label="Narrator's voice" className="h-11" value={story.narrator.acted ?? ""} options={[{ value: "", label: `Narrator: voice that fits (${actedVoice(story, null)})` }, ...ACTED_VOICES.map((v) => ({ value: v.name, label: `Narrator: ${v.name}, ${v.woman ? "woman" : "man"}, ${v.is}` }))]} onChange={(v) => change((st) => {
+                  if (v) st.narrator.acted = v;
+                  else delete st.narrator.acted;
+                  for (const sc of st.scenes) for (const l of sc.lines) if (!l.character && !l.own) delete l.audio;
+                })} />
+                <p className="flex items-center justify-between gap-3 text-xs text-muted"><span>Voices with feeling are on.</span><button type="button" className="h-9 shrink-0 font-medium text-fg underline underline-offset-4" onClick={() => (forgetKey(), setKey(""))}>Remove my key</button></p>
+              </>
+            ) : <AddKey onAdded={() => (setKey(voiceKey()), again())} />}
+            {!key && phone && ready && voices.length === 0 && (
               <div className="space-y-3 rounded-lg bg-warn/12 p-3 text-sm">
-                <p>Your phone has no offline {LANGUAGES[story.language]} voice. Install it in the phone&apos;s speech settings, or record the lines yourself.</p>
+                <p>Your phone has no offline {LANGUAGES[story.language]} voice either. Install it in the phone&apos;s speech settings, or record the lines yourself.</p>
                 <Button className="h-10" onClick={() => phone.openSettings()}>Open speech settings</Button>
               </div>
-            ) : (
-              missing.length > 0 && <Button variant="primary" className="h-11 w-full" icon={<Volume2 size={17} />} disabled={at !== null} onClick={() => void makeAll()}>{at === null ? "Make all voices" : "Making voices"}</Button>
             )}
-            {at !== null && <Progress value={at} />}
           </>
-        ) : (
-          <p className="text-sm text-muted">Voices are made by the phone app. Here you can record each line in its scene.</p>
         )}
         <Slider label="Volume of voices" value={story.voiceVolume} min={0} max={1.6} step={0.05} onChange={(v) => change((s) => void (s.voiceVolume = v), "voiceVolume")} />
       </Section>
@@ -92,6 +93,36 @@ export function SoundTab() {
       </Section>
       {error && <p role="alert" className="mx-4 mt-4 rounded-lg bg-bad/15 px-3 py-2 text-sm text-bad">{error}</p>}
     </>
+  );
+}
+
+/** Turns on Google's acted voices with the user's own key. */
+function AddKey({ onAdded }: { onAdded: () => void }) {
+  const [text, setText] = useState("");
+  const [state, setState] = useState<{ busy?: boolean; error?: string }>({});
+  const save = async () => {
+    setState({ busy: true });
+    try {
+      await saveKey(text);
+      onAdded();
+    } catch (e) {
+      setState({ error: e instanceof Error ? e.message : String(e) });
+    }
+  };
+  return (
+    <div className="space-y-3 rounded-xl border border-line-2 p-4">
+      <h3 className="font-semibold">Turn on voices with feeling</h3>
+      <p className="text-sm text-muted">Google&apos;s voices can whisper, cry, laugh and shout, in all five languages. You need your own key from Google. There is a free tier with limits.</p>
+      <ol className="list-decimal space-y-1 pl-5 text-sm">
+        <li><a href={KEY_PAGE} className="font-medium underline underline-offset-4">Open Google AI Studio</a> and sign in.</li>
+        <li>Press Create API key and copy it.</li>
+        <li>Paste it here.</li>
+      </ol>
+      <TextInput aria-label="Your Google key" type="password" autoComplete="off" className="h-11" value={text} onChange={(e) => setText(e.target.value)} />
+      <Button variant="primary" className="h-11 w-full" disabled={!text.trim() || state.busy} onClick={() => void save()}>{state.busy ? "Checking the key" : "Turn on"}</Button>
+      {state.error && <p role="alert" className="text-sm text-bad">{state.error}</p>}
+      <p className="text-xs text-muted">The words your people say are sent to Google. On the free tier Google may use them to improve its products. The key stays on this phone.</p>
+    </div>
   );
 }
 

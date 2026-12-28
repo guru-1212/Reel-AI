@@ -81,7 +81,10 @@ export interface Line {
   t: number;
   /** null: the narrator. */
   character: string | null;
+  /** May hold sounds like <gasp> or <sigh>, which are heard but not shown. */
   text: string;
+  /** How it is said: "in a frightened whisper". Empty: from the mood. */
+  style?: string;
   /** Length of the voice in seconds (measured once it exists, guessed until then). */
   dur: number;
   /** Stored sound for this line: made by the phone's voice, or the user's own recording. */
@@ -161,6 +164,8 @@ export interface Voice {
   name: string;
   pitch: number;
   speed: number;
+  /** Name of the acted (Google) voice; empty: one that fits the person. */
+  acted?: string;
 }
 
 export interface Character {

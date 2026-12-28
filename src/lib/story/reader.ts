@@ -280,22 +280,39 @@ interface Said {
   text: string;
   /** What's left of the sentence without the speech. */
   rest: string;
+  /** How it is said. */
+  how?: string;
+}
+
+const VERB_STYLE: [RegExp, string][] = [[/\bwhisper/i, "whispering"], [/\b(?:shout|yell)/i, "shouting"], [/\bscream/i, "screaming"], [/\bcrie[sd]\b/i, "crying"], [/\bmutter/i, "muttering"]];
+/** "says in a frightened whisper", "(whispering)": how a line is said. */
+function delivery(around: string): { how?: string; rest: string } {
+  const inside = /\(([^)]{2,80})\)/.exec(around)?.[1];
+  const outside = around.replace(/\([^)]*\)/g, " ");
+  const verb = new RegExp(`\\b(?:${WORDS.en.says})\\b\\s*(?:to\\s+[A-Z][\\p{L}]+(?![\\p{L}]))?\\s*,?\\s*([^:："“()]{2,90}?)\\s*[:：,]?\\s*$`, "u").exec(outside.trimEnd());
+  const after = verb && !/^to\s/i.test(verb[1]) ? verb[1].trim() : undefined;
+  const how = [after ?? VERB_STYLE.find(([r]) => r.test(outside))?.[1], inside].filter(Boolean).join(", ") || undefined;
+  // The direction must not become a movement or a sound of its own.
+  let rest = outside.replace(/\bwhisper\p{L}*/giu, "says");
+  if (after) rest = rest.replace(after, " ");
+  return { how, rest };
 }
 
 /** Speech in a sentence: Rahul says: "…" / "…" said Rahul / RAHUL: … / Narrator: … */
 function speech(s: string, lang: Language, who: (text: string) => string | null): Said | null {
   const w = WORDS[lang];
-  const narr = new RegExp(`^\\s*(?:${w.narrator}|${WORDS.en.narrator})\\s*(?:\\([^)]*\\))?\\s*[:：]\\s*(.+)$`, "iu").exec(s);
-  if (narr) return { who: null, text: narr[1].replace(/^["“]|["”]$/g, "").trim(), rest: "" };
+  const narr = new RegExp(`^\\s*(?:${w.narrator}|${WORDS.en.narrator})(?![\\p{L}])\\s*([^:："“]{0,90}?)\\s*[:：]\\s*(.+)$`, "iu").exec(s);
+  if (narr) return { who: null, text: narr[2].replace(/^["“]|["”]$/g, "").trim(), rest: "", how: narr[1].replace(/^(?:says|speaks)\b/i, "").replace(/[()]/g, "").trim() || undefined };
   const q = /["“]([^"”]+)["”]/u.exec(s);
   if (q) {
     const rest = (s.slice(0, q.index) + " " + s.slice(q.index + q[0].length)).trim();
-    return { who: who(rest) ?? "?", text: q[1].trim(), rest };
+    const d = delivery(rest);
+    return { who: who(rest) ?? "?", text: q[1].trim(), rest: d.rest, how: d.how };
   }
   const line = new RegExp(`^\\s*([${L}][${L} ]{1,24}?)\\s*(?:\\(([^)]*)\\))?\\s*[:：]\\s*(.+)$`, "u").exec(s);
   if (line && line[1].trim().split(/\s+/).length <= 3) {
     const p = who(line[1]);
-    if (p) return { who: p, text: line[3].trim(), rest: line[2] ?? "" };
+    if (p) return { who: p, text: line[3].trim(), rest: "", how: line[2]?.trim() || undefined };
   }
   return null;
 }
@@ -572,10 +589,10 @@ export function readScene(text: string, c: Context): { scene: Scene; last: strin
       }
       const start = names.length && acts.length && !starts(w.says).test(rest) ? at + took * 0.8 : at + 0.2;
       const dur = speechSeconds(said.text, c.voice ?? c.lang);
-      scene.lines.push({ id: nid("lin"), t: start, character: speaker, text: said.text, dur });
+      scene.lines.push({ id: nid("lin"), t: start, character: speaker, text: said.text, ...(said.how ? { style: said.how } : {}), dur });
       if (speaker) {
         const a = actor(speaker);
-        const feel = find(w.mood, `${rest} ${said.text}`);
+        const feel = find(w.mood, `${said.how ?? ""} ${rest} ${said.text}`);
         if (feel && !a.moods.some((m) => Math.abs(m.t - start) < 0.5)) mood(speaker, feel, start - 0.2);
         // Someone else in the scene listens.
         last = speaker;
@@ -586,7 +603,8 @@ export function readScene(text: string, c: Context): { scene: Scene; last: strin
       const dur = speechSeconds(s, c.voice ?? c.lang);
       scene.lines.push({ id: nid("lin"), t: at + 0.1, character: null, text: s.replace(/^["“]|["”]$/g, ""), dur });
       took = Math.max(took, dur + 0.35);
-    } else if (c.genre === "news" && !music) {
+    } else if (c.genre === "news" && !music && !(c.script && names.length)) {
+      // Everything is read out, except directions such as "Anita sits in the news studio."
       const id = names[0] ?? c.characters[0]?.id ?? null;
       const dur = speechSeconds(s, c.voice ?? c.lang);
       if (id) actor(id);

@@ -170,6 +170,17 @@ function planScene(s: Scene, f: Floor, carry: Carry | null): Track[] {
       cur = to;
     }
   }
+  // Whoever has just walked in turns to the other person, so nobody talks with their back to them.
+  for (const tr of tracks) {
+    const end = tr.segs.at(-1);
+    if (!end || tr.actor.shadow || (end.kind !== "walk" && end.kind !== "run") || end.t1 > s.duration - 0.6) continue;
+    const o = tracks.find((x) => x !== tr && !x.actor.shadow);
+    if (!o) continue;
+    const yaw = heading(end.to, spotAt(o, s.duration));
+    if (Math.abs(turnTo(end.to.yaw, yaw)) < 12) continue;
+    const action = { ...end.action, id: `${end.action.id}_t`, do: "turn" as const, t: end.t1, dur: 0.6 };
+    tr.segs.push({ t0: end.t1, t1: end.t1 + 0.6, from: end.to, to: { ...end.to, yaw: end.to.yaw + turnTo(end.to.yaw, yaw) }, kind: "turn", action, speed: 1 });
+  }
   // People who only stand there face whoever is with them.
   const real = tracks.filter((t) => !t.actor.shadow);
   if (real.length > 1)

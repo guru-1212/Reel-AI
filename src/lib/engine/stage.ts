@@ -2,6 +2,7 @@
  * The film set. `Stage.draw(time)` draws any moment of a story, the same way every time: nothing
  * depends on the frame before it. The preview and the MP4 export both use it.
  */
+import { plainWords } from "@/lib/story/acting";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { sceneAt, type LightId, type Scene, type Story } from "@/lib/story/types";
@@ -180,7 +181,7 @@ export class Stage {
     for (const s of story.scenes) floors[s.place] = this.places.get(`${s.place}/${s.light}`)!;
     this.plans = planStory(story, floors);
     this.mouths.clear();
-    for (const s of story.scenes) for (const l of s.lines) if (l.character) this.mouths.set(l.id, mouthShapes(l.text));
+    for (const s of story.scenes) for (const l of s.lines) if (l.character) this.mouths.set(l.id, mouthShapes(plainWords(l.text)));
     return true;
   }
 

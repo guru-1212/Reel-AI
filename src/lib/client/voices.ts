@@ -1,7 +1,9 @@
 /** Voices: the phone's own offline speech, and recordings. Decoded sounds are kept for the preview. */
 import { AUDIO_RATE, type Voices } from "@/lib/audio/mix";
 import { readFile, writeFile } from "@/lib/local/opfs";
-import { LOCALES, type Language, type Line, type Story, type Voice } from "@/lib/story/types";
+import { actedVoice, actingStyle, phoneFeeling, plainWords } from "@/lib/story/acting";
+import { LOCALES, type Language, type Line, type Story } from "@/lib/story/types";
+import { speakActed } from "./acted";
 import { voiceBridge } from "./bridge";
 import { audioFolder } from "./projects";
 
@@ -42,11 +44,21 @@ export function phoneVoices(lang: Language): { ready: boolean; voices: PhoneVoic
   }
 }
 
-/** The phone reads a line. Returns the stored file and its length. */
-export async function speakLine(s: Story, line: Line, voice: Voice): Promise<{ key: string; seconds: number }> {
+/** "acted": Google's voices, with feeling. "phone": the phone's own, without internet. */
+export type VoiceKind = "acted" | "phone";
+
+/** Speaks a line. Returns the stored file and its length. */
+export async function speakLine(s: Story, line: Line, kind: VoiceKind, onWait?: (seconds: number) => void): Promise<{ key: string; seconds: number }> {
+  const who = s.characters.find((c) => c.id === line.character) ?? null;
+  const scene = s.scenes.find((x) => x.lines.some((l) => l.id === line.id))!;
+  if (kind === "acted") {
+    const sound = await speakActed(line.text, actingStyle(s, scene, line), actedVoice(s, who), onWait);
+    return store(s, line.id, sound, sound.type.includes("mp") ? "mp3" : "wav");
+  }
+  const voice = who?.voice ?? s.narrator, feel = phoneFeeling(s, scene, line);
   const b = voiceBridge();
   if (!b) throw new Error("Voices are made by the phone app. In a browser you can record your own.");
-  const id = b.speak(JSON.stringify({ text: line.text, voice: voice.name, locale: LOCALES[s.language], pitch: voice.pitch, speed: voice.speed }));
+  const id = b.speak(JSON.stringify({ text: plainWords(line.text), voice: voice.name, locale: LOCALES[s.language], pitch: voice.pitch * feel.pitch, speed: voice.speed * feel.speed }));
   for (let i = 0; ; i++) {
     const st = b.status(id);
     if (st === "done") break;

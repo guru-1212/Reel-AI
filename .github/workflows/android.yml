@@ -121,6 +121,13 @@ jobs:
           for f in ../apk/*.apk; do mv "$f" ../apk/ReelStory.apk; break; done
           ls -la ../apk
 
+      # The skill file for other AIs: one folder with SKILL.md in it, as they expect it.
+      - name: Pack the skill
+        run: |
+          mkdir -p skill/reelstory-script
+          cp public/skill/SKILL.md skill/reelstory-script/
+          (cd skill && zip -r ../apk/reelstory-script.zip reelstory-script)
+
       - name: Unit tests
         working-directory: android
         run: gradle --no-daemon testDebugUnitTest
@@ -149,7 +156,9 @@ jobs:
             Download the .apk below on your Android phone and install it.
             Everything runs on the phone: no server and no account.
             Installs over the previous version (Android says "Update"): your stories stay.
-          files: apk/*.apk
+          files: |
+            apk/*.apk
+            apk/reelstory-script.zip
 
       # The release is sometimes made without its .apk: attach it again, and say why if that fails.
       - name: Attach the APK if publishing failed

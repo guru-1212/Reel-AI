@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { loadStory, tidyAudio } from "@/lib/client/projects";
 import { useStory } from "@/lib/client/store";
 import { Home } from "./Home";
+import { Scripts } from "./Scripts";
 import { Studio } from "./studio/Studio";
 import { Button, Spinner, TipProvider } from "./ui";
 import { UpdateBanner } from "./UpdateBanner";
@@ -31,7 +32,7 @@ export function App() {
       <div className="flex h-dvh flex-col">
         <UpdateBanner />
         <main className="min-h-0 flex-1">
-          {route === null ? null : route[0] === "write" ? <Write /> : route[0] === "story" && route[1] ? <OpenStory key={route[1]} id={route[1]} /> : <Home />}
+          {route === null ? null : route[0] === "write" ? <Write /> : route[0] === "scripts" ? <Scripts /> : route[0] === "story" && route[1] ? <OpenStory key={route[1]} id={route[1]} /> : <Home />}
         </main>
       </div>
     </TipProvider>

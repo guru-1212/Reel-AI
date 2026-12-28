@@ -28,7 +28,7 @@ import androidx.webkit.WebViewAssetLoader
 /**
  * The whole app is the ReelStory web app (built with `npm run build:mobile`, packed into
  * assets/web), shown full screen. Everything runs on the phone: there is no server. The internet
- * is used only to look for a newer version. Kotlin adds what a web page can't do alone: picking
+ * is used only to look for a newer version, and for Google's voices if the user turns them on. Kotlin adds what a web page can't do alone: picking
  * files, saving videos to the gallery and keeping the screen on during an export.
  */
 class MainActivity : ComponentActivity() {

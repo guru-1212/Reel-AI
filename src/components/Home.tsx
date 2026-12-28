@@ -5,9 +5,28 @@ import { copyProject, deleteProject, listProjects, type ProjectCard } from "@/li
 import { APP_VERSION } from "@/lib/client/version";
 import { label } from "@/lib/story/types";
 import { go } from "./App";
-import { Button, Menu, Modal, Spinner } from "./ui";
+import { Button, cn, Menu, Modal, Spinner } from "./ui";
 
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+/** The app's name and its two main screens. */
+export function MainHeader({ tab }: { tab: "stories" | "scripts" }) {
+  return (
+    <>
+      <header className="flex items-center justify-between gap-3">
+        <h1 className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight">
+          <Clapperboard className="text-accent" size={26} /> ReelStory
+        </h1>
+        <span className="text-xs text-faint">{APP_VERSION}</span>
+      </header>
+      <nav role="tablist" aria-label="Main" className="mt-4 flex gap-6 border-b border-line">
+        {([["stories", "Stories", "/"], ["scripts", "Scripts", "/scripts"]] as const).map(([id, name, to]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => go(to)} className={cn("-mb-px h-11 border-b-2 border-transparent text-sm font-semibold text-muted", tab === id && "border-accent text-fg")}>{name}</button>
+        ))}
+      </nav>
+    </>
+  );
+}
 
 export function Home() {
   const [items, setItems] = useState<ProjectCard[] | null>(null);
@@ -20,12 +39,7 @@ export function Home() {
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-5xl px-4 pb-28 pt-6 sm:pt-10">
-        <header className="flex items-center justify-between gap-3">
-          <h1 className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight">
-            <Clapperboard className="text-accent" size={26} /> ReelStory
-          </h1>
-          <span className="text-xs text-faint">{APP_VERSION}</span>
-        </header>
+        <MainHeader tab="stories" />
         {error && <p role="alert" className="mt-4 rounded-lg bg-bad/15 px-3 py-2 text-sm text-bad">{error}</p>}
         {!items ? (
           !error && <div className="mt-24 flex justify-center"><Spinner /></div>

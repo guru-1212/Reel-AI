@@ -1,7 +1,8 @@
 "use client";
 import { ArrowDown, ArrowUp, Camera, Copy, Footprints, MessageSquareQuote, Mic, MoreVertical, Plus, RefreshCw, Smile, Sparkles, Square, Trash2, Volume2 } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
-import { voiceBridge } from "@/lib/client/bridge";
+import { voiceKind } from "@/lib/client/voice-maker";
+import { actingStyle } from "@/lib/story/acting";
 import { newId, useStory } from "@/lib/client/store";
 import { record, speakLine, store, type Recording } from "@/lib/client/voices";
 import { actionLength, speechSeconds } from "@/lib/story/direct";
@@ -230,6 +231,9 @@ function LineRow({ scene, line, people, edit, seek }: { scene: Scene; line: Line
   const [busy, setBusy] = useState<"" | "voice" | "recording" | "saving">("");
   const [error, setError] = useState("");
   const rec = useRef<Recording | null>(null);
+  const file = useRef<HTMLInputElement>(null);
+  const story = useStory((s) => s.story)!;
+  const kind = voiceKind(story);
   const keep = (key: string, seconds: number, own: boolean) =>
     change((st) => {
       const s = st.scenes.find((x) => x.id === scene.id);
@@ -251,7 +255,7 @@ function LineRow({ scene, line, people, edit, seek }: { scene: Scene; line: Line
   };
   const voice = () => run("voice", async () => {
     const st = useStory.getState().story!;
-    const r = await speakLine(st, line, st.characters.find((c) => c.id === line.character)?.voice ?? st.narrator);
+    const r = await speakLine(st, line, kind!);
     keep(r.key, r.seconds, false);
   });
   const toggleRecord = async () => {
@@ -286,11 +290,29 @@ function LineRow({ scene, line, people, edit, seek }: { scene: Scene; line: Line
         <IconButton label="Remove this line" onClick={() => edit((s) => removeLine(s, line.id))}><Trash2 size={15} /></IconButton>
       </div>
       <textarea aria-label="Words" rows={2} value={line.text} onChange={(e) => change((s) => setLineText(s, scene.id, line.id, e.target.value), `${line.id}text`)} className="mt-2 w-full resize-y rounded-md border border-line bg-panel-2 p-2.5 text-sm outline-none focus:border-accent" />
+      <label className="mt-1.5 flex items-center gap-2 text-xs text-muted">
+        <span className="shrink-0">Said</span>
+        <input aria-label="How it is said" value={line.style ?? ""} placeholder={actingStyle(story, scene, line)} onChange={(e) => edit((s) => {
+          const l = s.lines.find((x) => x.id === line.id)!;
+          if (e.target.value) l.style = e.target.value;
+          else delete l.style;
+          if (!l.own) delete l.audio;
+        }, `${line.id}style`)} className="h-10 min-w-0 flex-1 rounded-md border border-line bg-panel-2 px-2.5 text-sm text-fg outline-none placeholder:text-faint focus:border-accent" />
+      </label>
       <div className="mt-1.5 flex flex-wrap items-center gap-2">
-        {voiceBridge() && <Button className="h-10" icon={<Volume2 size={15} />} disabled={!!busy} onClick={() => void voice()}>{busy === "voice" ? "Making voice" : line.audio && !line.own ? "New voice" : "Make voice"}</Button>}
+        {kind && <Button className="h-10" icon={<Volume2 size={15} />} disabled={!!busy} onClick={() => void voice()}>{busy === "voice" ? "Making voice" : line.audio && !line.own ? "New voice" : "Make voice"}</Button>}
         <Button className={cn("h-10", busy === "recording" && "bg-bad text-white hover:bg-bad")} icon={busy === "recording" ? <Square size={14} fill="currentColor" /> : <Mic size={15} />} disabled={busy === "voice" || busy === "saving"} onClick={() => void toggleRecord()}>{busy === "recording" ? "Stop" : line.own ? "Record again" : "Record"}</Button>
+        <input ref={file} type="file" accept="audio/*,.mp3,.m4a,.wav" className="hidden" onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) void run("saving", async () => {
+            const x = await store(useStory.getState().story!, line.id, f, (f.name.split(".").pop() || "mp3").replace(/[^a-z0-9]/gi, "").slice(0, 5) || "mp3");
+            keep(x.key, x.seconds, true);
+          });
+        }} />
+        <Button className="h-10" disabled={!!busy} onClick={() => file.current?.click()}>Use a file</Button>
         <button type="button" onClick={() => seek(line.t + line.dur * 0.4)} className="h-10 rounded-md px-2.5 text-xs font-medium hover:bg-panel-3">Show</button>
-        <span className="ml-auto text-xs text-muted">{line.audio ? (line.own ? "Your recording" : "Voice ready") : "No voice yet"}, {line.dur.toFixed(1)} s</span>
+        <span className="ml-auto text-xs text-muted">{line.audio ? (line.own ? "Your own sound" : "Voice ready") : "No voice yet"}, {line.dur.toFixed(1)} s</span>
       </div>
       {error && <p role="alert" className="mt-2 text-xs text-bad">{error}</p>}
     </div>

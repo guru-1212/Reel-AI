@@ -1,9 +1,9 @@
-/** docs/SCRIPT_GUIDE.md tells other AIs what to write: everything it promises must be understood. */
+/** public/skill/SKILL.md tells other AIs what to write: everything it promises must be understood. */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readStory, rereadScene } from "@/lib/story/reader";
 
-const guide = readFileSync("docs/SCRIPT_GUIDE.md", "utf8").replace(/\r/g, "");
+const guide = readFileSync("public/skill/SKILL.md", "utf8").replace(/\r/g, "");
 const example = guide.slice(guide.indexOf("\nEXAMPLE\n") + 9, guide.indexOf("\nBefore you answer"));
 const phrases = guide.split("\n").filter((l) => l.includes(". | ")).flatMap((l) => l.split(" | "));
 const bodies = (text: string) => Object.fromEntries(readStory(text, { now: 1 }).characters.map((c) => [c.name, c.body]));
@@ -21,6 +21,7 @@ describe("the script guide", () => {
     expect(places).toHaveLength(15);
     for (const p of places) expect(readStory(`SCENE 1:\nA man named Rahul stands in the ${p} at night.`, { now: 1 }).scenes[0].place).toBe(p.replace(" ", "_"));
   });
+  it("fits into the instructions of a custom GPT", () => expect(guide.length).toBeLessThan(7900));
   it("reads its example without doubts", () => {
     const s = readStory(example, { now: 1 });
     expect(s.scenes).toHaveLength(5);

@@ -89,7 +89,7 @@ export const WORDS: Record<Language, Words> = {
       crying: "cry|cries|cried|weep|tears|sobs?|sobbing",
       laughing: "laugh|giggle|chuckle",
       scared: "fear|afraid|scared|terrified|frighten|panic|horrified|nervous|trembl|scream",
-      angry: "angry|anger|furious|rage|shouts?|shouted|yell|annoyed",
+      angry: "angry|angrily|anger|furious|rage|shouts?|shouted|yell|annoyed",
       surprised: "surpris|shocked|astonish|amazed|gasps?|suddenly sees",
       confused: "confus|puzzled|wonder|strange noise|unsure",
       sad: "\\bsad|sorrow|lonely|heartbroken|grief|upset|miss(?:es|ed) (?:him|her)|disappoint",
