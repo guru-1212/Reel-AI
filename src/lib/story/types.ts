@@ -87,9 +87,11 @@ export interface Line {
   style?: string;
   /** Length of the voice in seconds (measured once it exists, guessed until then). */
   dur: number;
-  /** Stored sound for this line: made by the phone's voice, or the user's own recording. */
+  /** Stored sound for this line: a voice made by the app, or the user's own recording. */
   audio?: string;
   own?: boolean;
+  /** Which voices made it. Missing in older stories: the phone's. */
+  by?: VoiceKind;
 }
 
 export const SOUNDS = [
@@ -159,6 +161,9 @@ export interface Look {
   glasses: boolean;
 }
 
+/** "own": the voices inside the app. "google": Google's, with the user's key. "phone": the phone's flat reading voice. */
+export type VoiceKind = "own" | "google" | "phone";
+
 export interface Voice {
   /** Android voice name; empty: the best offline voice for the language. */
   name: string;
@@ -166,6 +171,8 @@ export interface Voice {
   speed: number;
   /** Name of the acted (Google) voice; empty: one that fits the person. */
   acted?: string;
+  /** Name of the app's own voice; empty: one that fits the person. */
+  own?: string;
 }
 
 export interface Character {

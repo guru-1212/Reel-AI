@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { appBridge, saveToDevice, shareBridge, shareVideo } from "@/lib/client/bridge";
 import { videoKey } from "@/lib/client/projects";
 import { useStory } from "@/lib/client/store";
-import { makeVoices, missingLines, useVoiceMaker, voiceKind } from "@/lib/client/voice-maker";
+import { restVoices } from "@/lib/client/own-voices";
+import { makeVoices, missingLines, useVoiceMaker, voiceKind, voicesToMake } from "@/lib/client/voice-maker";
 import { storyVoices } from "@/lib/client/voices";
 import { prepareUrls, readFile, urlFor } from "@/lib/local/opfs";
 import { Cancelled, DEFAULT_EXPORT, exportStory, type ExportOptions, type ExportResult } from "@/lib/local/render";
@@ -46,15 +47,17 @@ export function Export({ onClose }: { onClose: () => void }) {
     const c = (stop.current = new AbortController());
     appBridge()?.keepScreenOn(true);
     try {
-      if (silent && can && !without) {
+      if ((silent || voicesToMake(story)) && can && !without) {
         setAt({ part: 0, message: "Making voices", left: null });
-        const ok = await makeVoices();
+        const ok = await makeVoices(true);
         if (c.signal.aborted) throw new Cancelled();
         if (!ok) {
           setWithout(true);
           throw new Error(`${useVoiceMaker.getState().error || "Some voices could not be made."} You can also make the video without the missing voices.`);
         }
       }
+      // The video needs the memory now.
+      restVoices();
       // The voices changed the length of the scenes.
       const now = useStory.getState().story ?? story;
       const r = await exportStory(now, await storyVoices(now), o, videoKey(story.id), (part, message, left) => setAt({ part, message, left }), c.signal);

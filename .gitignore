@@ -31,3 +31,8 @@ next-env.d.ts
 .DS_Store
 npm-debug.log*
 *.mp4.tmp
+
+# the app's own voices, made by tools/voices/pack.py and the build
+/public/voice/*
+!/public/voice/worker.js
+__pycache__/

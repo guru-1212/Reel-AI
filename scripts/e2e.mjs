@@ -108,7 +108,19 @@ try {
     await page.getByRole("tab", { name: "Sound" }).click();
     await page.getByLabel("Music", { exact: true }).selectOption("suspense");
   });
-  await step("8b voices with feeling", async () => {
+  await step("8a the app speaks by itself: no key, no press", async () => {
+    await page.getByText(/All \d+ lines have a voice/).waitFor({ timeout: 200000 });
+    assert.equal(spoken.length, 0);
+    const by = await page.evaluate(async () => {
+      const root = await navigator.storage.getDirectory(), out = [];
+      const walk = async (d) => { for await (const [n, h] of d.entries()) if (h.kind === "directory") await walk(h); else if (n.endsWith(".wav")) out.push((await h.getFile()).size); };
+      await walk(root);
+      return out;
+    });
+    assert.ok(by.length >= 3 && by.every((x) => x > 40000), `sounds: ${by}`);
+  });
+  await step("8b Google's voices, if somebody wants them", async () => {
+    await page.getByText("Use Google's voices instead").click();
     await page.getByLabel("Your Google key").fill("wrong-key-0123456789abcdef");
     await page.getByRole("button", { name: "Turn on" }).click();
     await page.getByText("Google doesn't accept this key").waitFor();

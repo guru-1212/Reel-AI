@@ -9,5 +9,11 @@ Everything here may be used in videos you publish and earn money with.
 | Furniture and surfaces (`public/models/props`, `public/surfaces`) | [Poly Haven](https://polyhaven.com/) | CC0 |
 | Music and sound effects | Made by the app's own code (`src/lib/audio`) | Part of this project |
 | Fonts (`public/fonts`): Inter, Anton, Bebas Neue, Oswald | Google Fonts | SIL Open Font License 1.1, texts next to the fonts |
+| The app's own voices (packed into the app by `tools/voices/pack.py`, not stored here) | [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) by Supertone Inc. Changed: the weights are stored as 8-bit numbers | OpenRAIL-M, text in the app at `voice/LICENSE.txt` |
+| Engine that runs them | [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) by Microsoft | MIT |
 
-Voices come from the speech engine on your phone; its maker's terms apply.
+**Rules for the voices:** you may publish and earn with them. Everyone who uses them has to keep to the
+use restrictions in the licence: say that the voice is made by a computer, don't imitate a real person without
+their consent, and don't use it to deceive or harm.
+
+For Marathi, Telugu and Tamil the phone's speech engine speaks; its maker's terms apply.

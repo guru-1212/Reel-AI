@@ -4,8 +4,9 @@ import { useRef, useState } from "react";
 import { voiceBridge } from "@/lib/client/bridge";
 import { useStory } from "@/lib/client/store";
 import { forgetKey, KEY_PAGE, saveKey, voiceKey } from "@/lib/client/acted";
-import { makeVoices, missingLines, useVoiceMaker } from "@/lib/client/voice-maker";
+import { makeVoices, missingLines, useVoiceMaker, voiceKind } from "@/lib/client/voice-maker";
 import { phoneVoices, store } from "@/lib/client/voices";
+import { APP_VOICES, appVoice } from "@/lib/audio/perform";
 import { ACTED_VOICES, actedVoice } from "@/lib/story/acting";
 import { label, LANGUAGES, MUSIC } from "@/lib/story/types";
 import { Button, Progress, Section, Select, Slider, TextInput, Toggle } from "../ui";
@@ -22,13 +23,14 @@ export function SoundTab() {
   const missing = missingLines(story);
   const phone = voiceBridge();
   const { ready, voices } = phoneVoices(story.language);
+  const kind = voiceKind(story);
 
   /** Speak everything again: the way of making voices changed. */
   const again = () => {
     change((st) => {
       for (const sc of st.scenes) for (const l of sc.lines) if (!l.own) delete l.audio;
     });
-    void makeVoices();
+    void makeVoices(true);
   };
   const pick = async (f?: File) => {
     if (!f) return;
@@ -51,12 +53,18 @@ export function SoundTab() {
             <p className="text-sm">{missing.length ? `${missing.length} of ${lines.length} lines have no voice yet.` : `All ${lines.length} lines have a voice.`}</p>
             {at ? <Progress value={at.done / at.of} /> : (
               <div className="flex gap-2">
-                {missing.length > 0 && (key || voices.length > 0) && <Button variant="primary" className="h-11 flex-1" icon={<Volume2 size={17} />} onClick={() => void makeVoices()}>Make the missing voices</Button>}
-                {missing.length < lines.length && (key || voices.length > 0) && <Button className="h-11 flex-1" onClick={again}>Make all again</Button>}
+                {missing.length > 0 && voiceError && kind && <Button variant="primary" className="h-11 flex-1" icon={<Volume2 size={17} />} onClick={() => void makeVoices(true)}>Try again</Button>}
+                {missing.length < lines.length && kind && <Button className="h-11 flex-1" onClick={again}>Say everything differently</Button>}
               </div>
             )}
             {voiceError && <p role="alert" className="rounded-lg bg-bad/15 px-3 py-2 text-sm text-bad">{voiceError}</p>}
-            {voiceError && key && voices.length > 0 && missing.length > 0 && !at && <Button className="h-11 w-full" onClick={() => void makeVoices("phone")}>Use the phone&apos;s voice for the rest</Button>}
+            {kind === "own" && <Select aria-label="Narrator's voice" className="h-11" value={story.narrator.own ?? ""} options={[{ value: "", label: `Narrator: voice that fits (${label(APP_VOICES.find((v) => v.name === appVoice(story, null))!.is)})` }, ...APP_VOICES.map((v) => ({ value: v.name, label: `Narrator: ${v.woman ? "woman" : "man"}, ${v.is}` }))]} onChange={(v) => change((st) => {
+              if (v) st.narrator.own = v;
+              else delete st.narrator.own;
+              for (const sc of st.scenes) for (const l of sc.lines) if (!l.character && !l.own) delete l.audio;
+            })} />}
+            {kind === "own" && <p className="text-xs text-muted">Spoken by computer voices from Supertone, on this phone. Say so in your post. <a href="/voice/LICENSE.txt" className="underline underline-offset-4">Rules for using them</a></p>}
+            {kind === "phone" && !voiceError && <p className="text-xs text-muted">The app&apos;s own voices speak English and Hindi. For {LANGUAGES[story.language]} the phone&apos;s voice is used, which has little feeling.</p>}
             {key ? (
               <>
                 <Select aria-label="Narrator's voice" className="h-11" value={story.narrator.acted ?? ""} options={[{ value: "", label: `Narrator: voice that fits (${actedVoice(story, null)})` }, ...ACTED_VOICES.map((v) => ({ value: v.name, label: `Narrator: ${v.name}, ${v.woman ? "woman" : "man"}, ${v.is}` }))]} onChange={(v) => change((st) => {
@@ -64,10 +72,15 @@ export function SoundTab() {
                   else delete st.narrator.acted;
                   for (const sc of st.scenes) for (const l of sc.lines) if (!l.character && !l.own) delete l.audio;
                 })} />
-                <p className="flex items-center justify-between gap-3 text-xs text-muted"><span>Voices with feeling are on.</span><button type="button" className="h-9 shrink-0 font-medium text-fg underline underline-offset-4" onClick={() => (forgetKey(), setKey(""))}>Remove my key</button></p>
+                <p className="flex items-center justify-between gap-3 text-xs text-muted"><span>Google&apos;s voices are on.</span><button type="button" className="h-9 shrink-0 font-medium text-fg underline underline-offset-4" onClick={() => (forgetKey(), setKey(""))}>Remove my key</button></p>
               </>
-            ) : <AddKey onAdded={() => (setKey(voiceKey()), again())} />}
-            {!key && phone && ready && voices.length === 0 && (
+            ) : (
+              <details>
+                <summary className="flex h-11 cursor-pointer items-center text-sm font-medium text-muted">Use Google&apos;s voices instead</summary>
+                <AddKey onAdded={() => (setKey(voiceKey()), again())} />
+              </details>
+            )}
+            {!kind && phone && ready && voices.length === 0 && (
               <div className="space-y-3 rounded-lg bg-warn/12 p-3 text-sm">
                 <p>Your phone has no offline {LANGUAGES[story.language]} voice either. Install it in the phone&apos;s speech settings, or record the lines yourself.</p>
                 <Button className="h-10" onClick={() => phone.openSettings()}>Open speech settings</Button>
@@ -111,8 +124,8 @@ function AddKey({ onAdded }: { onAdded: () => void }) {
   };
   return (
     <div className="space-y-3 rounded-xl border border-line-2 p-4">
-      <h3 className="font-semibold">Turn on voices with feeling</h3>
-      <p className="text-sm text-muted">Google&apos;s voices can whisper, cry, laugh and shout, in all five languages. You need your own key from Google. There is a free tier with limits.</p>
+      <h3 className="font-semibold">Google&apos;s voices</h3>
+      <p className="text-sm text-muted">You don&apos;t have to do this. Google&apos;s voices act in all five languages, and need your own key from Google. There is a free tier with limits.</p>
       <ol className="list-decimal space-y-1 pl-5 text-sm">
         <li><a href={KEY_PAGE} className="font-medium underline underline-offset-4">Open Google AI Studio</a> and sign in.</li>
         <li>Press Create API key and copy it.</li>

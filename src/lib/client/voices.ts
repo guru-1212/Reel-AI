@@ -1,10 +1,11 @@
-/** Voices: the phone's own offline speech, and recordings. Decoded sounds are kept for the preview. */
+/** Voices: the app's own, Google's, the phone's, and recordings. Decoded sounds are kept for the preview. */
 import { AUDIO_RATE, type Voices } from "@/lib/audio/mix";
 import { readFile, writeFile } from "@/lib/local/opfs";
 import { actedVoice, actingStyle, phoneFeeling, plainWords } from "@/lib/story/acting";
-import { LOCALES, type Language, type Line, type Story } from "@/lib/story/types";
+import { LOCALES, type Language, type Line, type Story, type VoiceKind } from "@/lib/story/types";
 import { speakActed } from "./acted";
 import { voiceBridge } from "./bridge";
+import { speakOwn } from "./own-voices";
 import { audioFolder } from "./projects";
 
 const decoded = new Map<string, Promise<AudioBuffer | null>>();
@@ -44,14 +45,12 @@ export function phoneVoices(lang: Language): { ready: boolean; voices: PhoneVoic
   }
 }
 
-/** "acted": Google's voices, with feeling. "phone": the phone's own, without internet. */
-export type VoiceKind = "acted" | "phone";
-
 /** Speaks a line. Returns the stored file and its length. */
 export async function speakLine(s: Story, line: Line, kind: VoiceKind, onWait?: (seconds: number) => void): Promise<{ key: string; seconds: number }> {
   const who = s.characters.find((c) => c.id === line.character) ?? null;
   const scene = s.scenes.find((x) => x.lines.some((l) => l.id === line.id))!;
-  if (kind === "acted") {
+  if (kind === "own") return store(s, line.id, await speakOwn(s, line), "wav");
+  if (kind === "google") {
     const sound = await speakActed(line.text, actingStyle(s, scene, line), actedVoice(s, who), onWait);
     return store(s, line.id, sound, sound.type.includes("mp") ? "mp3" : "wav");
   }

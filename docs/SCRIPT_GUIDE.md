@@ -21,9 +21,10 @@ After that, send only the idea: `A boy finds a letter from his future self. Myst
 ## Voices with feeling
 
 - Say how each line is spoken: `Rahul says in a frightened whisper: "<gasp> Who is there?"`
-- Google's voices follow this. You turn them on once in the **Sound** tab with your own Google key. They need
-  internet while they are made. Google has a free tier with limits.
-- Without a key the phone's own voice is used. It can only speak a little higher, lower, faster or slower.
+- The app's own voices follow this by themselves in English and Hindi: no key, no internet, nothing to press.
+- They whisper, shake, shout, slow down, sigh, breathe and laugh. The clearer the direction, the bigger the change.
+- Marathi, Telugu and Tamil use the phone's voice, which has little feeling.
+- Google's voices are an extra choice in the **Sound** tab. They need your own key and internet.
 - You can also record a line yourself, or use a sound file made in another app.
 
 ## Check it in the app

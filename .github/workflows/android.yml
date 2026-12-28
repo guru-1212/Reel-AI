@@ -35,6 +35,25 @@ jobs:
           npm run typecheck
           npm test
 
+      # The app's own voices (about 100 MB): downloaded, checked and packed, then kept for the next builds.
+      - name: Voices from the cache
+        id: voices
+        uses: actions/cache@v4
+        with:
+          path: |
+            public/voice/*.onnx
+            public/voice/voices.bin
+            public/voice/letters.json
+            public/voice/LICENSE.txt
+          key: voices-${{ hashFiles('tools/voices/*') }}
+
+      - name: Pack the voices
+        if: steps.voices.outputs.cache-hit != 'true'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/py"
+          "$RUNNER_TEMP/py/bin/pip" install -q onnx==1.24.0 numpy==2.5.5
+          "$RUNNER_TEMP/py/bin/python" tools/voices/pack.py public/voice "$RUNNER_TEMP/voices"
+
       - name: Build the phone web app
         run: npm run build:mobile
         env:
