@@ -12,7 +12,7 @@ Last updated: 28 Dec 2026, 13:22
 
 | # | Milestone | Status | Notes |
 |---|---|---|---|
-| M0 | Setup: project, checks, APK build | 🔄 | Types, lint and 46 tests pass. The APK builds on GitHub. Signing secrets missing |
+| M0 | Setup: project, checks, APK build | 🔄 | Types, lint and 46 tests pass. The APK builds on GitHub. Own signing key made, its secrets still to be added |
 | M1 | 3D scene to MP4, with phone speed test 📱 | 🔄 | MP4 export works on this computer |
 | M2 | "The Last Door" as a finished video 📱 | 🔄 | 25 seconds, 1080×1920, with music and sound effects. No voices in it yet: they come from the phone |
 | M3 | Story reader: text to scenes | ✅ | The four example stories are read without open questions |
@@ -55,7 +55,7 @@ Last updated: 28 Dec 2026, 13:22
 
 | Order | Step | Who |
 |---|---|---|
-| 1 | Add the 3 signing secrets on GitHub ([docs/UPDATES.md](docs/UPDATES.md)) | You |
+| 1 | Add the 3 signing secrets on GitHub. The new key is made and checked ([docs/UPDATES.md](docs/UPDATES.md)) | You |
 | 2 | Start a new build, so the APK appears on the download page | You or Claude |
 | 3 | Install it on the iQOO Neo 6, export "The Last Door", note the time it takes | You |
 | 4 | Fix what the phone test shows | Claude |

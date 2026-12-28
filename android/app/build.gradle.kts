@@ -3,7 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// Set by the GitHub Actions workflow when the signing secrets exist (same key as videoEditor).
+// Set by the GitHub Actions workflow when the signing secrets exist (ReelStory's own key).
 val signingStoreFile: String? = System.getenv("SIGNING_STORE_FILE")
 
 // Each build has a higher number than the last, so Android accepts it as an update.

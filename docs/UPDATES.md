@@ -15,23 +15,19 @@ Android always asks before installing: an app from outside the Play Store can't 
 
 ## One-time setup: three secrets
 
+ReelStory has its own signing key, separate from videoEditor's. The key and its password are kept in a
+private folder outside this project, with one text file for each secret.
+
 On GitHub, open **Reel-AI > Settings > Secrets and variables > Actions > New repository secret** and
-add these, with the same values as in videoEditor:
+add these. The value is the whole content of the file:
 
-| Name | Value |
+| Name | File |
 |---|---|
-| `KEYSTORE_BASE64` | The signing key file (`.p12`), as base64 text |
-| `SIGNING_STORE_PASSWORD` | Its password |
-| `SIGNING_KEY_ALIAS` | The key's name inside the file |
+| `KEYSTORE_BASE64` | `KEYSTORE_BASE64.txt`: the signing key (`signing.p12`) as text |
+| `SIGNING_STORE_PASSWORD` | `SIGNING_STORE_PASSWORD.txt` |
+| `SIGNING_KEY_ALIAS` | `SIGNING_KEY_ALIAS.txt` |
 
-GitHub never shows a saved secret again, so the values can't be copied out of videoEditor's
-settings. Take them from where the key file and password are kept.
-
-To turn a key file into base64 text and copy it (PowerShell):
-
-```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\path\to\signing.p12")) | Set-Clipboard
-```
+GitHub never shows a saved secret again, so keep a backup of the folder somewhere safe and private.
 
 - **Never lose or change the key.** Android refuses an update signed with a different key, and
   the app would have to be uninstalled first, which deletes its stories.
