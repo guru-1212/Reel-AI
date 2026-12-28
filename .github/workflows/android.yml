@@ -56,6 +56,19 @@ jobs:
         with:
           gradle-version: "8.11.1"
 
+      # Says which secrets are missing: names only, never values.
+      - name: Check the signing secrets
+        env:
+          HAS_KEY: ${{ secrets.KEYSTORE_BASE64 != '' }}
+          HAS_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD != '' }}
+          HAS_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS != '' }}
+        run: |
+          missing=""
+          [ "$HAS_KEY" = true ] || missing="$missing KEYSTORE_BASE64"
+          [ "$HAS_PASSWORD" = true ] || missing="$missing SIGNING_STORE_PASSWORD"
+          [ "$HAS_ALIAS" = true ] || missing="$missing SIGNING_KEY_ALIAS"
+          if [ -n "$missing" ]; then echo "::warning title=Signing secrets missing::Not found in this repository:$missing"; fi
+
       # ReelStory's own signing key, always the same one, so new versions install over old ones.
       # The check prints only a short fingerprint and the password LENGTH, never the secrets.
       - name: Prepare signing key
@@ -104,7 +117,7 @@ jobs:
           fi
           mkdir -p ../apk
           find app/build/outputs/apk -name "*.apk" -exec cp {} ../apk/ \;
-          for f in ../apk/*.apk; do mv "$f" "../apk/ReelStory-1.0.${{ github.run_number }}.apk"; break; done
+          for f in ../apk/*.apk; do mv "$f" ../apk/ReelStory.apk; break; done
           ls -la ../apk
 
       - name: Unit tests
@@ -126,7 +139,10 @@ jobs:
         with:
           tag_name: android-v1.0.${{ github.run_number }}
           name: ReelStory AI (Android) 1.0.${{ github.run_number }}
-          prerelease: true
+          # "Latest" and a fixed file name give one link that always downloads the newest version:
+          # https://github.com/guru-1212/Reel-AI/releases/latest/download/ReelStory.apk
+          prerelease: false
+          make_latest: "true"
           target_commitish: ${{ github.sha }}
           body: |
             Download the .apk below on your Android phone and install it.

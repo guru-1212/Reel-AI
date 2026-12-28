@@ -3,7 +3,7 @@
 Write a short story and get a 3D animated reel with people, places, camera, music and subtitles.
 Everything runs on the phone: no server, no account, no paid service.
 
-**Download for Android:** open the [Releases page](https://github.com/guru-1212/Reel-AI/releases) and tap the newest `.apk`.
+**Download for Android:** [ReelStory.apk](https://github.com/guru-1212/Reel-AI/releases/latest/download/ReelStory.apk) (always the newest version), or see [all versions](https://github.com/guru-1212/Reel-AI/releases).
 
 - What works and what doesn't yet: [STATUS.md](STATUS.md)
 - Plan: [docs/PLAN.md](docs/PLAN.md)
