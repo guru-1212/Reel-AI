@@ -56,6 +56,21 @@ export function detectGenre(text: string): Genre | null {
   return GENRE_WORDS.find(([, r]) => r.test(text))?.[0] ?? null;
 }
 
+/** What people say, without the directions around it. */
+const spoken = (text: string) => [...text.matchAll(/["“]([^"”]+)["”]|^[^:："“\n]{2,30}[:：]\s*([^"“\n]+)$/gmu)].map((m) => m[1] ?? m[2]).join(" ");
+
+/** The language a story is spoken in: many scripts have English directions and speech in another language. */
+export function storyLanguage(text: string): Language {
+  const said = detectLanguage(spoken(text));
+  return said === "en" ? detectLanguage(text) : said;
+}
+/** The language its directions are written in. */
+function directionLanguage(text: string, lang: Language): Language {
+  if (lang === "en") return lang;
+  const rest = text.replace(/["“][^"”]*["”]/g, " ").replace(/^([^:：\n]{2,30}[:：]).*$/gmu, "$1");
+  return detectLanguage(rest) === "en" && /[a-z]{3}/i.test(rest) ? "en" : lang;
+}
+
 interface Block {
   text: string;
   headed: boolean;
@@ -164,8 +179,21 @@ interface Found {
 function bodyNear(text: string, name: string, lang: Language): Body | null {
   const i = text.indexOf(name);
   if (i < 0) return null;
+  if (lang === "en") {
+    // "A man named Rahul stands here. A woman named Priya …": only the words that belong to the name count.
+    const before = new RegExp(`^.*(?:\\b(?:an?|the|his|her|their|my)|['’]s)\\s+((?:[\\w-]+\\s+){1,4}?)(?:(?:${WORDS.en.named})\\s+)?$`, "i");
+    const after = /^\s*(?:,|is|was)\s+(?:an?|the|his|her)\s+((?:[\w-]+\s*){1,4})/i;
+    for (const part of text.split(/[.!?\n]+/)) {
+      const at = part.indexOf(name);
+      if (at < 0) continue;
+      const own = before.exec(part.slice(0, at))?.[1] ?? after.exec(part.slice(at + name.length))?.[1];
+      const body = own ? find(WORDS.en.body, own) : null;
+      if (body) return body;
+    }
+    return null;
+  }
   const near = text.slice(Math.max(0, i - 45), i + name.length + 40);
-  return find(WORDS[lang].body, near) ?? (lang === "en" ? null : find(WORDS.en.body, near));
+  return find(WORDS[lang].body, near) ?? find(WORDS.en.body, near);
 }
 
 /** Man or woman from the names we know, or from the "he"/"she" after the name. */
@@ -184,7 +212,9 @@ export function findPeople(text: string, lang: Language): Found[] {
   const w = WORDS[lang];
   const score = new Map<string, number>();
   const add = (n: string | undefined, by: number) => {
-    const name = n?.trim().replace(/['’]s$/, "").replace(/[.,!?]+$/, "");
+    let name = n?.trim().replace(/['’]s$/, "").replace(/[.,!?]+$/, "");
+    // PRIYA and Priya are one person.
+    if (name) name = [...score.keys()].find((k) => k.toLowerCase() === name!.toLowerCase()) ?? name;
     if (!name || name.length < 2 || NOT_NAMES.has(name.toLowerCase())) return;
     if (whole(`${w.narrator}|${WORDS.en.narrator}`).test(name) || starts(CAMERA_WORDS).test(name)) return;
     score.set(name, (score.get(name) ?? 0) + by);
@@ -286,20 +316,21 @@ export function readStory(raw: string, opts: ReadOptions = {}): Story {
   counter = 0;
   const text = raw.replace(/\r\n?/g, "\n").replace(/[\u200b\ufeff]/g, "").trim();
   const h = header(text);
-  const lang = opts.language ?? detectLanguage(h.body);
+  const voice = opts.language ?? storyLanguage(h.body);
+  const lang = directionLanguage(h.body, voice);
   const genre = opts.genre ?? h.genre ?? detectGenre(h.body) ?? "drama";
   const people = findPeople(h.body, lang);
   if (!people.length && genre === "news") people.push({ name: "Anchor", body: "woman", words: /anchor/i });
   const characters: Character[] = people.map((p, i) => makeCharacter(p.name, p.body ?? "man", i, genre, p.relation));
 
   const blocks = splitScenes(h.body, lang);
-  const script = blocks.some((b) => b.headed) || starts(CAMERA_WORDS).test(h.body);
+  const script = isScript(blocks, h.body);
   let place: PlaceId | null = null;
   let light: LightId | null = null;
   let last: string | null = null;
   let title = opts.title ?? h.title;
   const scenes: Scene[] = blocks.map((b) => {
-    const r = readScene(b.text, { lang, genre, people, characters, place, light, last, script });
+    const r = readScene(b.text, { lang, voice, genre, people, characters, place, light, last, script });
     place = r.scene.place;
     light = r.scene.light;
     last = r.last;
@@ -317,7 +348,7 @@ export function readStory(raw: string, opts: ReadOptions = {}): Story {
   });
   const now = opts.now ?? Date.now();
   return {
-    v: 1, id: opts.id ?? `st_${now.toString(36)}`, title: title || firstWords(h.body), genre, language: lang, format: opts.format ?? "9:16", seed: 7, text: raw,
+    v: 1, id: opts.id ?? `st_${now.toString(36)}`, title: title || firstWords(h.body), genre, language: voice, format: opts.format ?? "9:16", seed: 7, text: raw,
     characters, scenes, narrator: { name: "", pitch: genre === "horror" || genre === "thriller" ? 0.8 : 1, speed: 0.95 },
     music: { id: MUSIC_FOR[genre], volume: 0.5 }, voiceVolume: 1, soundVolume: 0.8, subtitles: { ...DEFAULT_SUBTITLES }, createdAt: now, updatedAt: now,
   };
@@ -331,11 +362,14 @@ export function makeCharacter(name: string, body: Body, index: number, genre: Ge
   };
 }
 
+/** A script has scene headings or camera directions; anything else is prose, told by the narrator. */
+const isScript = (blocks: Block[], body: string) => blocks.some((b) => b.headed) || starts(CAMERA_WORDS).test(body);
+
 /** Read one scene again after its text was changed. New people join the story; the rest of it stays. */
 export function rereadScene(story: Story, index: number, text: string): { scene: Scene; added: Character[] } {
   const old = story.scenes[index];
   counter = Date.now() % 2 ** 31;
-  const lang = story.language;
+  const lang = directionLanguage(text, story.language);
   const people: Found[] = story.characters.map((c) => ({ name: c.name, body: c.body, words: starts(escape(c.name)) }));
   const added: Character[] = [];
   for (const p of findPeople(text, lang)) {
@@ -345,9 +379,10 @@ export function rereadScene(story: Story, index: number, text: string): { scene:
     added.push(makeCharacter(p.name, p.body ?? "man", top, story.genre, p.relation));
   }
   const before = story.scenes[index - 1];
+  const all = header(story.text).body;
   const { scene } = readScene(text, {
-    lang, genre: story.genre, people, characters: [...story.characters, ...added], place: old?.place ?? before?.place ?? null, light: old?.light ?? before?.light ?? null,
-    last: before?.actors.filter((a) => !a.shadow).at(-1)?.character ?? null, script: !story.scenes.some((s) => s.lines.some((l) => l.character === null)),
+    lang, voice: story.language, genre: story.genre, people, characters: [...story.characters, ...added], place: old?.place ?? before?.place ?? null, light: old?.light ?? before?.light ?? null,
+    last: before?.actors.filter((a) => !a.shadow).at(-1)?.character ?? null, script: isScript(splitScenes(all, directionLanguage(all, story.language)), all),
   });
   if (old) scene.id = old.id;
   return { scene, added };
@@ -356,7 +391,9 @@ export function rereadScene(story: Story, index: number, text: string): { scene:
 const firstWords = (t: string) => t.replace(/\s+/g, " ").split(" ").slice(0, 5).join(" ").replace(/[.,!?:]+$/, "") || "My story";
 
 interface Context {
+  /** The language of the directions, and the one people speak. */
   lang: Language;
+  voice?: Language;
   genre: Genre;
   people: Found[];
   characters: Character[];
@@ -534,7 +571,7 @@ export function readScene(text: string, c: Context): { scene: Scene; last: strin
         if (!doubts.includes("speaker")) doubts.push("speaker");
       }
       const start = names.length && acts.length && !starts(w.says).test(rest) ? at + took * 0.8 : at + 0.2;
-      const dur = speechSeconds(said.text, c.lang);
+      const dur = speechSeconds(said.text, c.voice ?? c.lang);
       scene.lines.push({ id: nid("lin"), t: start, character: speaker, text: said.text, dur });
       if (speaker) {
         const a = actor(speaker);
@@ -546,12 +583,12 @@ export function readScene(text: string, c: Context): { scene: Scene; last: strin
       took = Math.max(took, start - at + dur + 0.25);
     } else if (!c.script && c.genre !== "news" && !music) {
       // Prose: the narrator tells what the pictures show.
-      const dur = speechSeconds(s, c.lang);
+      const dur = speechSeconds(s, c.voice ?? c.lang);
       scene.lines.push({ id: nid("lin"), t: at + 0.1, character: null, text: s.replace(/^["“]|["”]$/g, ""), dur });
       took = Math.max(took, dur + 0.35);
     } else if (c.genre === "news" && !music) {
       const id = names[0] ?? c.characters[0]?.id ?? null;
-      const dur = speechSeconds(s, c.lang);
+      const dur = speechSeconds(s, c.voice ?? c.lang);
       if (id) actor(id);
       scene.lines.push({ id: nid("lin"), t: at + 0.1, character: id, text: s, dur });
       took = Math.max(took, dur + 0.3);

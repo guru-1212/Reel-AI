@@ -5,6 +5,7 @@ Everything runs on the phone: no server, no account, no paid service.
 
 **Download for Android:** [ReelStory.apk](https://github.com/guru-1212/Reel-AI/releases/latest/download/ReelStory.apk) (always the newest version), or see [all versions](https://github.com/guru-1212/Reel-AI/releases).
 
+- How to write a script, with a prompt for other AIs: [docs/SCRIPT_GUIDE.md](docs/SCRIPT_GUIDE.md)
 - What works and what doesn't yet: [STATUS.md](STATUS.md)
 - Plan: [docs/PLAN.md](docs/PLAN.md)
 - Updates and signing: [docs/UPDATES.md](docs/UPDATES.md)

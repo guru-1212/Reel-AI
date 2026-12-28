@@ -2,7 +2,7 @@
 import { ArrowLeft, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
 import { saveStory } from "@/lib/client/projects";
-import { detectLanguage, readStory } from "@/lib/story/reader";
+import { storyLanguage, readStory } from "@/lib/story/reader";
 import { SAMPLES } from "@/lib/story/samples";
 import { FORMATS, GENRES, LANGUAGES, label, storyDuration, type Format, type Genre, type Language } from "@/lib/story/types";
 import { go } from "./App";
@@ -63,7 +63,7 @@ export function Write() {
             <Select aria-label="Kind of story" className="h-11" value={genre} onChange={setGenre} options={[{ value: "auto" as const, label: preview ? `Auto (${label(preview.genre)})` : "Auto" }, ...GENRES.map((g) => ({ value: g, label: label(g) }))]} />
           </Field>
           <Field label="Language">
-            <Select aria-label="Language" className="h-11" value={lang} onChange={setLang} options={[{ value: "auto" as const, label: enough ? `Auto (${LANGUAGES[detectLanguage(text)]})` : "Auto" }, ...(Object.keys(LANGUAGES) as Language[]).map((l) => ({ value: l, label: LANGUAGES[l] }))]} />
+            <Select aria-label="Language" className="h-11" value={lang} onChange={setLang} options={[{ value: "auto" as const, label: enough ? `Auto (${LANGUAGES[storyLanguage(text)]})` : "Auto" }, ...(Object.keys(LANGUAGES) as Language[]).map((l) => ({ value: l, label: LANGUAGES[l] }))]} />
           </Field>
         </div>
         <div className="mt-4"><Segmented className="flex w-full [&>button]:h-10" value={format} onChange={setFormat} options={(Object.keys(FORMATS) as Format[]).map((f) => ({ value: f, label: FORMAT_NAMES[f] }))} /></div>

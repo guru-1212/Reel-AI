@@ -1,8 +1,8 @@
 # ReelStory AI: work status
 
-Last updated: 28 Dec 2026, 14:09
+Last updated: 28 Dec 2026, 14:17
 
-**Now:** The first signed version, 1.0.5, is published. Every code push makes a new one. Nothing has been tested on a phone yet.
+**Now:** Signed versions are published by every code push. There is a [script guide](docs/SCRIPT_GUIDE.md) with a prompt for other AIs. Nothing has been tested on a phone yet.
 
 **Download (always the newest):** https://github.com/guru-1212/Reel-AI/releases/latest/download/ReelStory.apk
 
@@ -12,7 +12,7 @@ Last updated: 28 Dec 2026, 14:09
 
 | # | Milestone | Status | Notes |
 |---|---|---|---|
-| M0 | Setup: project, checks, APK build | ✅ | Types, lint and 46 tests pass. GitHub builds, signs and publishes the APK by itself |
+| M0 | Setup: project, checks, APK build | ✅ | Types, lint and 112 tests pass. GitHub builds, signs and publishes the APK by itself |
 | M1 | 3D scene to MP4, with phone speed test 📱 | 🔄 | MP4 export works on this computer |
 | M2 | "The Last Door" as a finished video 📱 | 🔄 | 25 seconds, 1080×1920, with music and sound effects. No voices in it yet: they come from the phone |
 | M3 | Story reader: text to scenes | ✅ | The four example stories are read without open questions |
@@ -28,6 +28,7 @@ Last updated: 28 Dec 2026, 14:09
 |---|---|---|
 | Plan and refined brief | ✅ | [docs/PLAN.md](docs/PLAN.md) |
 | Story reader and editing | ✅ | Covered by the tests |
+| Script guide for other AIs | ✅ | [docs/SCRIPT_GUIDE.md](docs/SCRIPT_GUIDE.md). Every phrase in it is tested |
 | App screens | ✅ | A 12-step test taps through them and exports a video |
 | Example stories | ✅ | Horror, news, emotional, comedy. All drawn and looked at |
 | 15 places | ✅ | All drawn and looked at |
@@ -43,6 +44,10 @@ Last updated: 28 Dec 2026, 14:09
 
 | Problem | Status |
 |---|---|
+| A man became a woman when the next sentence introduced a woman | ✅ Fixed, with a test |
+| `PRIYA` and `Priya` became two people | ✅ Fixed, with a test |
+| English directions with Telugu, Hindi, Tamil or Marathi speech lost the people | ✅ Fixed, with a test |
+| Reading a scene again made the narrator read the directions aloud | ✅ Fixed, with a test |
 | Two people stood inside each other after walking | ✅ Fixed, with a test |
 | The person in front hid the one speaking | ✅ Fixed |
 | A dance was filmed as a close-up of the face | ✅ Fixed, with a test |
