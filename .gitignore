@@ -1,0 +1,33 @@
+# dependencies
+/node_modules
+
+# testing
+/coverage
+
+# next.js (web build)
+/.next/
+/out/
+/out-mobile/
+next-env.d.ts
+*.tsbuildinfo
+
+# android app (built by GitHub Actions)
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/app/src/main/assets/web/
+/android/local.properties
+/android/.kotlin/
+
+# signing keys and passwords: never in the repository, only in GitHub secrets
+*.jks
+*.keystore
+*.p12
+*.pem
+.env*
+!.env.example
+
+# misc
+.DS_Store
+npm-debug.log*
+*.mp4.tmp
