@@ -1,10 +1,10 @@
 # ReelStory AI: work status
 
-Last updated: 28 Dec 2026, 13:18
+Last updated: 28 Dec 2026, 13:22
 
-**Now:** The app's screens work from story to MP4 in a phone-sized browser on this computer. The first APK is being built on GitHub. Nothing has been tested on a phone yet.
+**Now:** The first APK build on GitHub passed. It isn't on the download page, because the 3 signing secrets are not set. Nothing has been tested on a phone yet.
 
-**Download:** https://github.com/guru-1212/Reel-AI/releases (empty until the first signed build is finished)
+**Download:** https://github.com/guru-1212/Reel-AI/releases (empty until the secrets are added and a new build has run)
 
 ✅ done and checked · 🔄 in progress · ⬜ not started · 📱 needs a test on your phone
 
@@ -12,7 +12,7 @@ Last updated: 28 Dec 2026, 13:18
 
 | # | Milestone | Status | Notes |
 |---|---|---|---|
-| M0 | Setup: project, checks, APK build | 🔄 | Types, lint and 46 tests pass on this computer. First GitHub build still to pass |
+| M0 | Setup: project, checks, APK build | 🔄 | Types, lint and 46 tests pass. The APK builds on GitHub. Signing secrets missing |
 | M1 | 3D scene to MP4, with phone speed test 📱 | 🔄 | MP4 export works on this computer |
 | M2 | "The Last Door" as a finished video 📱 | 🔄 | 25 seconds, 1080×1920, with music and sound effects. No voices in it yet: they come from the phone |
 | M3 | Story reader: text to scenes | ✅ | The four example stories are read without open questions |
@@ -36,7 +36,7 @@ Last updated: 28 Dec 2026, 13:18
 | MP4 export | ✅ | H.264 video and AAC sound, file checked with FFmpeg |
 | Music and sound effects | 🔄 | 11 styles and 22 effects without distortion. Loudness still has to be judged by ear |
 | Rain, fog, fire | 🔄 | Written, looks not checked |
-| Android app | 🔄 | Voices, microphone, saving and sharing written. First compile is on GitHub |
+| Android app | 🔄 | Voices, microphone, saving and sharing compile. Not tried on a phone |
 | In-app updates | 🔄 | Written. Can be tested once two versions are released |
 
 ## Problems found
@@ -55,8 +55,8 @@ Last updated: 28 Dec 2026, 13:18
 
 | Order | Step | Who |
 |---|---|---|
-| 1 | Add the 3 signing secrets on GitHub, if they are not there yet ([docs/UPDATES.md](docs/UPDATES.md)) | You |
-| 2 | Get the first APK build to pass | Claude |
+| 1 | Add the 3 signing secrets on GitHub ([docs/UPDATES.md](docs/UPDATES.md)) | You |
+| 2 | Start a new build, so the APK appears on the download page | You or Claude |
 | 3 | Install it on the iQOO Neo 6, export "The Last Door", note the time it takes | You |
 | 4 | Fix what the phone test shows | Claude |
 | 5 | Post straight to Instagram, YouTube and others | Claude |
